@@ -63,8 +63,8 @@ dotnet publish MangoSeal.csproj -c Release -r win-x64 --self-contained true -p:P
 ## Using it
 
 ```
-mangoseal seal   <directory> [password] [--strength balanced|strong|paranoid]
-mangoseal unseal <directory> [password]
+mangoseal seal   <directory> [password] [--strength balanced|strong|paranoid] [--no-verify]
+mangoseal unseal <directory> [password] [--no-verify]
 ```
 
 - **seal** encrypts the directory in place (contents *and* names); **unseal** restores it exactly.
@@ -72,6 +72,9 @@ mangoseal unseal <directory> [password]
 - `--strength` sets the Argon2id cost on **seal** (default **strong**: 64 MiB, 4 passes).
   **unseal** reads the cost stored in the sealed tree, so it needs no flag. Power users can
   override raw parameters with `--kdf-mem <MiB>`, `--kdf-time <passes>`, `--kdf-lanes <n>`.
+- `--no-verify` (seal & unseal) skips the post-build verification pass — roughly **half the work**
+  (one crypto pass per file instead of two), at the cost of not proving the new tree before it
+  replaces the original. Verification is on by default; leave it on unless speed is critical.
 - Exit codes: `0` success · `1` usage/fatal · `2` operation failed · `3` already in that state · `4` wrong password.
 
 > **Keep your password.** There is no recovery and no back door: lose the password and the

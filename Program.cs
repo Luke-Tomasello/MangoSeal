@@ -52,6 +52,9 @@
  *          --db <path>     : path to mango.db   (default: <targetDir>/mango.db)
  *          --strength <s>  : seal KDF cost preset: balanced | strong (default) | paranoid
  *          --kdf-mem <MiB> / --kdf-time <passes> / --kdf-lanes <n> : raw Argon2id overrides (seal)
+ *          --no-verify     : skip the post-build verification pass (seal & unseal). Faster (~half the
+ *                            work: one crypto pass per file instead of two) but the committed tree is
+ *                            not proven before replacing the original. Default is to verify.
  *          --dry-run       : walk and report, do not write (TODO: implement)
  *       (unseal ignores all KDF flags; it reproduces the cost stored in the archive's mango.db.)
  *
@@ -235,7 +238,7 @@ namespace MangoSeal
         {
             try
             {
-                var (mode, targetDir, password, infoPath, dbPath, kdf) = ParseInputs(args);
+                var (mode, targetDir, password, infoPath, dbPath, kdf, verify) = ParseInputs(args);
 
                 if (string.IsNullOrWhiteSpace(mode) ||
                     string.IsNullOrWhiteSpace(targetDir) ||
@@ -271,11 +274,11 @@ namespace MangoSeal
 
                 if (mode.Equals("seal", StringComparison.OrdinalIgnoreCase))
                 {
-                    return RunSeal(targetDir, password, dbPath, kdf);
+                    return RunSeal(targetDir, password, dbPath, kdf, verify);
                 }
                 else if (mode.Equals("unseal", StringComparison.OrdinalIgnoreCase))
                 {
-                    return RunUnseal(targetDir, password, dbPath);
+                    return RunUnseal(targetDir, password, dbPath, verify);
                 }
                 else
                 {
@@ -291,7 +294,7 @@ namespace MangoSeal
             }
         }
 
-        private static (string mode, string dir, string password, string infoPath, string? dbPath, KdfParams kdf) ParseInputs(string[] args)
+        private static (string mode, string dir, string password, string infoPath, string? dbPath, KdfParams kdf, bool verify) ParseInputs(string[] args)
         {
             string infoPath = "mangoseal.info";
             string? dbPath = null;
@@ -302,6 +305,9 @@ namespace MangoSeal
             int? kdfMemMiB = null;
             int? kdfTime = null;
             int? kdfLanes = null;
+
+            // verify-on-commit is the safe default; --no-verify skips the post-build verification pass.
+            bool verify = true;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -340,6 +346,9 @@ namespace MangoSeal
                     kdfLanes = ParsePositiveInt(args[++i], "--kdf-lanes");
                     continue;
                 }
+
+                if (args[i] == "--no-verify") { verify = false; continue; }
+                if (args[i] == "--verify") { verify = true; continue; }
 
                 positional.Add(args[i]);
             }
@@ -381,7 +390,7 @@ namespace MangoSeal
                         throw new InvalidDataException("Empty password entered. Aborting.");
                 }
 
-                return (mode, dir, password, infoPath, dbPath, kdf);
+                return (mode, dir, password, infoPath, dbPath, kdf, verify);
             }
 
             if (!File.Exists(infoPath))
@@ -412,7 +421,7 @@ namespace MangoSeal
                     throw new InvalidDataException("Empty password entered. Aborting.");
             }
 
-            return (mode, dir, password, infoPath, dbPath, kdf);
+            return (mode, dir, password, infoPath, dbPath, kdf, verify);
         }
 
         private static int ParsePositiveInt(string s, string flag)
@@ -928,7 +937,7 @@ namespace MangoSeal
                 }
             }
         }
-        private static int RunSeal(string targetDir, string password, string dbPath, KdfParams kdf)
+        private static int RunSeal(string targetDir, string password, string dbPath, KdfParams kdf, bool verify)
         {
 
             if (!Directory.Exists(targetDir))
@@ -998,15 +1007,24 @@ namespace MangoSeal
                     tx.Working,
                     keys);
 
-                Console.WriteLine("[MangoSeal] Verifying working tree...");
+                if (verify)
+                {
+                    Console.WriteLine("[MangoSeal] Verifying working tree...");
 
-                VerifySealTree(
-                    tx.Source,
-                    tx.Working,
-                    keys);
+                    VerifySealTree(
+                        tx.Source,
+                        tx.Working,
+                        keys);
+                }
+                else
+                {
+                    Console.WriteLine("[MangoSeal] Skipping verification (--no-verify).");
+                }
 
                 Console.WriteLine();
-                Console.WriteLine("[MangoSeal] Working tree built and verified successfully.");
+                Console.WriteLine(verify
+                    ? "[MangoSeal] Working tree built and verified successfully."
+                    : "[MangoSeal] Working tree built successfully (unverified).");
                 Console.WriteLine("[MangoSeal] Committing transaction...");
 
                 CommitSealTransaction(tx);
@@ -1321,7 +1339,7 @@ namespace MangoSeal
                 $"[MangoSeal] Verification successful: {directoryCount} directories, {fileCount} files.");
         }
 
-        private static int RunUnseal(string targetDir, string password, string dbPath)
+        private static int RunUnseal(string targetDir, string password, string dbPath, bool verify)
         {
             if (!Directory.Exists(targetDir))
             {
@@ -1418,15 +1436,24 @@ namespace MangoSeal
                     tx.Working,
                     keys);
 
-                Console.WriteLine("[MangoSeal] Verifying working tree...");
+                if (verify)
+                {
+                    Console.WriteLine("[MangoSeal] Verifying working tree...");
 
-                VerifyUnsealTree(
-                    tx.Source,
-                    tx.Working,
-                    keys);
+                    VerifyUnsealTree(
+                        tx.Source,
+                        tx.Working,
+                        keys);
+                }
+                else
+                {
+                    Console.WriteLine("[MangoSeal] Skipping verification (--no-verify).");
+                }
 
                 Console.WriteLine();
-                Console.WriteLine("[MangoSeal] Working tree built and verified successfully.");
+                Console.WriteLine(verify
+                    ? "[MangoSeal] Working tree built and verified successfully."
+                    : "[MangoSeal] Working tree built successfully (unverified).");
                 Console.WriteLine("[MangoSeal] Committing transaction...");
 
                 CommitUnsealTransaction(tx);
