@@ -1,0 +1,9 @@
+# Build output and IDE/runtime artifacts (a GitHub-only file; SVN tracks source, not these).
+bin/
+obj/
+.vs/
+*.user
+*.suo
+# Published / self-contained output
+publish/
+*.pdb
