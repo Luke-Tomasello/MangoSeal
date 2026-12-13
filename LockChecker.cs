@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 
 internal static class LockChecker
@@ -70,6 +71,13 @@ internal static class LockChecker
     // --- Restart Manager preflight (Windows only) -------------------------------
     public static bool CheckLocks(string rootPath, string dbPath)
     {
+        // Restart Manager is Windows-only. On Linux/macOS, skip it: Unix advisory-locking
+        // semantics let the rename-based commit proceed even with files open, so the failure
+        // mode this guards against does not arise there, and the portable TryProbeRename()
+        // preflight has already run.
+        if (!OperatingSystem.IsWindows())
+            return true;
+
         // Normalize to full paths
         string root = Path.GetFullPath(rootPath);
         string db = Path.GetFullPath(dbPath);
@@ -159,9 +167,11 @@ internal static class LockChecker
         public bool bRestartable;
     }
 
+    [SupportedOSPlatform("windows")]
     [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
     private static extern int RmStartSession(out int pSessionHandle, int dwSessionFlags, string strSessionKey);
 
+    [SupportedOSPlatform("windows")]
     [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
     private static extern int RmRegisterResources(
         int pSessionHandle,
@@ -172,6 +182,7 @@ internal static class LockChecker
         uint nServices,
         string[] rgsServiceNames);
 
+    [SupportedOSPlatform("windows")]
     [DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)]
     private static extern int RmGetList(
         int dwSessionHandle,
@@ -180,6 +191,7 @@ internal static class LockChecker
         [In, Out] RM_PROCESS_INFO[] rgAffectedApps,
         ref uint lpdwRebootReasons);
 
+    [SupportedOSPlatform("windows")]
     [DllImport("rstrtmgr.dll")]
     private static extern int RmEndSession(int pSessionHandle);
 

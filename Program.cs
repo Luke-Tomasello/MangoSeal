@@ -161,7 +161,7 @@ namespace MangoSeal
                     string relFromRoot = GetRelativePath(rootFull, dir.FullName);
                     string aad = string.IsNullOrEmpty(relFromRoot)
                         ? MAP_FILENAME
-                        : relFromRoot.Replace('\\', '/') + "/" + MAP_FILENAME;
+                        : relFromRoot.Replace(Path.DirectorySeparatorChar, '/') + "/" + MAP_FILENAME;
 
                     // Decrypt map in-place if it’s MangoSeal’d; if already plaintext, skip
                     if (IsSealFileLocal(mapPath))
@@ -224,7 +224,7 @@ namespace MangoSeal
                 // 2) Encrypt the map in place with AAD = "<parentRel>/.mango.map" (or just ".mango.map" at root)
                 string aad = string.IsNullOrEmpty(relTokParent)
                     ? MAP_FILENAME
-                    : relTokParent.Replace('\\', '/') + "/" + MAP_FILENAME;
+                    : relTokParent.Replace(Path.DirectorySeparatorChar, '/') + "/" + MAP_FILENAME;
 
                 EncryptFileInPlace(mapPath, aad, keys);
             }
@@ -567,7 +567,7 @@ namespace MangoSeal
 
                 string mapAad = string.IsNullOrEmpty(current.RelTokenized)
                     ? MAP_FILENAME
-                    : current.RelTokenized.Replace('\\', '/') + "/" + MAP_FILENAME;
+                    : current.RelTokenized.Replace(Path.DirectorySeparatorChar, '/') + "/" + MAP_FILENAME;
 
                 byte[] mapPlain = DecryptFileToMemory(
                     mapPath,
@@ -796,7 +796,7 @@ namespace MangoSeal
 
                 string relOriginal =
                     GetRelativePath(sourceRoot.FullName, source.FullName)
-                    .Replace('\\', '/');
+                    .Replace(Path.DirectorySeparatorChar, '/');
 
                 if (!tokenRelBySourceDir.TryGetValue(
                         source.FullName,
@@ -1801,7 +1801,7 @@ namespace MangoSeal
 
             public string TokenFor(string parentRel, string baseName, bool isDirectory, HashSet<string>? siblingNames = null)
             {
-                string normParent = parentRel.Replace('\\', '/');
+                string normParent = parentRel.Replace(Path.DirectorySeparatorChar, '/');
                 string input = string.IsNullOrEmpty(normParent) ? baseName : normParent + "/" + baseName;
                 byte[] token16 = HmacSha256(_nameKey, Encoding.UTF8.GetBytes(input));
                 // take 12 bytes (96 bits)
@@ -2034,7 +2034,7 @@ namespace MangoSeal
         {
             string mapAad = string.IsNullOrEmpty(relTokenizedParent)
                 ? MAP_FILENAME
-                : relTokenizedParent.Replace('\\', '/') + "/" + MAP_FILENAME;
+                : relTokenizedParent.Replace(Path.DirectorySeparatorChar, '/') + "/" + MAP_FILENAME;
 
             byte[] mapPlain = DecryptFileToMemory(
                 mapPath,
@@ -2213,14 +2213,21 @@ namespace MangoSeal
         {
             root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             full = Path.GetFullPath(full);
-            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return full;
+            if (!full.StartsWith(root, PathComparison)) return full;
             string rel = full.Substring(root.Length);
             return rel.TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         }
 
+        // File paths compare case-insensitively on Windows and macOS (their default filesystems),
+        // and case-sensitively on Linux.
+        private static readonly StringComparison PathComparison =
+            OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+                ? StringComparison.OrdinalIgnoreCase
+                : StringComparison.Ordinal;
+
         private static bool PathsEqual(string a, string b)
         {
-            return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
+            return string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), PathComparison);
         }
 
         private sealed class TransactionPaths
