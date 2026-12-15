@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>MangoSeal.Core</RootNamespace>
+    <AssemblyName>MangoSeal.Core</AssemblyName>
+  </PropertyGroup>
+
+  <!-- same version as the exe (one tool, one version); Major.Minor + history in the props, revision from SVN -->
+  <Import Project="..\MangoSeal.Version.props" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="mangoseal" />
+  </ItemGroup>
+
+</Project>

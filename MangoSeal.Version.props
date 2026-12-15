@@ -1,0 +1,18 @@
+<Project>
+  <!-- MangoSeal's version, for both mangoseal.exe and MangoSeal.Core.dll (the engine): one tool, one version.
+       Major.Minor is set here; the revision is the last SVN change to its source, the files below (see
+       Directory.Build.targets). The mangoseal version command prints Major.Minor.Revision[-dev].
+
+       Version history:
+         1.0  12/15/26   first versioned release: seal / unseal / rekey a whole directory (contents and names) with
+                         one password; peek, open (interactive browse) and extract; glob batches; streaming
+                         AES-GCM with Argon2id. Builds before this were stamped only with their build date. -->
+  <PropertyGroup>
+    <AppVersion>1.0</AppVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <AppVersionSource Include="$(MSBuildThisFileDirectory)Program.cs" />
+    <AppVersionSource Include="$(MSBuildThisFileDirectory)MangoSeal.Core" />
+    <AppVersionSource Include="$(MSBuildThisFileDirectory)MangoSeal.Version.props" />
+  </ItemGroup>
+</Project>

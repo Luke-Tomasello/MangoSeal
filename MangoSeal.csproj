@@ -9,4 +9,21 @@
     <AssemblyName>mangoseal</AssemblyName>
   </PropertyGroup>
 
+  <!-- its version (Major.Minor and the history are in there; the revision comes from SVN) -->
+  <Import Project="MangoSeal.Version.props" />
+
+  <!-- the date this exe was built, for the mangoseal version command (Program.BuildDate) -->
+  <ItemGroup>
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::Now.ToString('M/d/yyyy'))" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The engine is a separate assembly; do not compile its sources into the exe. -->
+    <Compile Remove="MangoSeal.Core\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="MangoSeal.Core\MangoSeal.Core.csproj" />
+  </ItemGroup>
+
 </Project>
