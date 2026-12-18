@@ -10,6 +10,9 @@ Unlike an encrypted ZIP or RAR — one monolithic archive you must rewrite in fu
 change a single file — MangoSeal keeps your data *as a tree*. Backup, copy, and sync
 tools still work file-by-file and incrementally; only the files that changed move.
 
+Coming from Cryptomator, or deciding between them? See
+[MangoSeal vs Cryptomator](https://github.com/Luke-Tomasello/MangoSeal/wiki/MangoSeal-vs-Cryptomator).
+
 ## Two ways to use it
 
 ### Desktop app

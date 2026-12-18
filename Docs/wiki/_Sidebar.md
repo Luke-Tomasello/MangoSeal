@@ -9,6 +9,7 @@
 - [Download & Install](Download)
 - [Security Model](Security-Model)
 - [File Formats](File-Formats)
+- [MangoSeal vs Cryptomator](MangoSeal-vs-Cryptomator)
 - [FAQ](FAQ)
 
 ---

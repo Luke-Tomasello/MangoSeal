@@ -16,6 +16,7 @@ token. `unseal` restores it bit-for-bit. 100% offline — no cloud, no account, 
 - **[Getting Started](Getting-Started)** — seal and unseal folders in the desktop app or CLI, passwords and strength
 - **[Download & Install](Download)** — releases and building from source
 - **[Security Model](Security-Model)** — how your data is protected, and what is (and isn't) hidden
+- **[MangoSeal vs Cryptomator](MangoSeal-vs-Cryptomator)** — how the two compare, and which fits your workflow
 - **[File Formats](File-Formats)** — the `mango.db`, `.mango.map`, and per-file (`MS01`) formats
 - **[FAQ](FAQ)**
 
