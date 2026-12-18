@@ -23,11 +23,8 @@ a fast password change or a full vault key rotation.
 
 ### Command line
 
-The `mangoseal` command line also supports seal and unseal operations. New
-seals use v2 by default, and current builds open both v1 and v2 vaults
-automatically — you never need a flag to read an older vault. Use
-`seal --format 1` only when a vault must be opened by an **older** MangoSeal
-release that predates v2.
+The `mangoseal` command line also seals and unseals folders — the same vaults the
+desktop app opens. Run `mangoseal --help` for the full set of commands.
 
 ## Why MangoSeal
 
@@ -47,8 +44,8 @@ release that predates v2.
 
 **Verified vault updates**
 - Seal, unseal, and key rotation build the replacement tree beside the original,
-  verify it by default, and then swap it into place. A fast password change on
-  v2 verifies a new key record and replaces only `mango.db`.
+  verify it by default, and then swap it into place. A fast password change
+  verifies a new key record and replaces only `mango.db`.
 
 **Private by design**
 - Runs **100% offline** — no network, no telemetry, no cloud, no account, no AI.
@@ -114,7 +111,7 @@ The only bare argument is the target directory (or glob); everything else is an 
 Switches accept either `--name value` or Linux-style `--name=value`.
 
 ```
-mangoseal seal    <dir|glob> [--format 1|2] [--strength balanced|strong|paranoid] [--no-verify] [--yes]
+mangoseal seal    <dir|glob> [--strength balanced|strong|paranoid] [--no-verify] [--yes]
 mangoseal unseal  <sealedTree|glob> [--no-verify] [--yes]
 mangoseal passwd  <sealedTree|glob> [--new-password "value"] [--strength ...] [--yes]
 mangoseal rekey   <sealedTree|glob> [--new-password "value"] [--upgrade] [--strength ...] [--no-verify] [--yes]
@@ -140,9 +137,9 @@ mangoseal version                            (also --version, -v)
   safe default. In **PowerShell**, quote the password — an unquoted leading `#` starts a comment (so
   `#secret` would be dropped before MangoSeal ever sees it), and `` $ ` ; | & ( ) `` and spaces are
   special too: `mangoseal unseal Vault --password '#secret'`.
-- **passwd** changes a v2 vault's unlock password by replacing its protected key
+- **passwd** changes a vault's unlock password by replacing its protected key
   record. **rekey** rotates the vault key with a full encrypted rewrite.
-  Use `rekey --upgrade` for a deliberate v1-to-v2 migration. Both commands accept
+  `rekey --upgrade` upgrades a vault created by an older MangoSeal. Both commands accept
   a new password through a confirmed prompt or `--new-password`. See
   [Changing a vault's password](https://github.com/Luke-Tomasello/MangoSeal/wiki/Changing-a-Password).
 - **Batch (globbing).** `seal`, `unseal`, `passwd`, and `rekey` accept a **glob** target (containing `*` or
