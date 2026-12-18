@@ -78,7 +78,8 @@ public sealed class VaultConversionTests
             EnterPassword(dialog, fixture.Password);
 
             Click(dialog, Control<Button>(dialog, "ActionButton"));
-            await Finished(dialog);
+            // This seals and reopens two vaults with the default Argon2id cost.
+            await Finished(dialog, timeout: TimeSpan.FromMinutes(1));
             Assert.Equal(new[] { "Sealed", "Sealed" }, Rows(dialog).Select(row => row.Outcome));
             Assert.Same(previous, Assert.Single(model.SessionsFor([])));
             await CloseResult(dialog);

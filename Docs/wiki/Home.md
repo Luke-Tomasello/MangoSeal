@@ -12,7 +12,7 @@ token. `unseal` restores it bit-for-bit. 100% offline — no cloud, no account, 
 
 - **[Browse sealed vaults](Browsing-Sealed-Trees)** — open, find, check, and export in the desktop app
 - **[Export files](Extracting-Files)** — copy decrypted files to a destination you choose
-- **[Password changes and key rotation](Changing-a-Password)** — choose a fast v2 password change or a full rewrite
+- **[Password changes and key rotation](Changing-a-Password)** — choose a fast password change or a full key rotation
 - **[Getting Started](Getting-Started)** — seal and unseal folders in the desktop app or CLI, passwords and strength
 - **[Download & Install](Download)** — releases and building from source
 - **[Security Model](Security-Model)** — how your data is protected, and what is (and isn't) hidden
@@ -27,7 +27,7 @@ token. `unseal` restores it bit-for-bit. 100% offline — no cloud, no account, 
 - **Structure-preserving** — a tree of per-file ciphertext, not one monolithic archive; stays
   friendly to incremental backup/copy/sync
 - **Transactional** — builds and verifies replacement trees before swapping them into place.
-  A fast password change verifies and replaces the v2 key record.
+  A fast password change verifies and replaces the key record.
 - **Dependency-free CLI** — pure managed code with Argon2 compiled in from source
 
 ## Support

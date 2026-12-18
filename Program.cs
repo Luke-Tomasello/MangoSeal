@@ -40,7 +40,7 @@
  * defects, filesystem errors, or unexpected environmental failures.
  *
  * Usage:
- *   mangoseal seal    <dir|glob> [--format 1|2]
+ *   mangoseal seal    <dir|glob>
  *   mangoseal unseal  <sealedTree|glob>
  *   mangoseal passwd  <sealedTree|glob> [--new-password "value"]
  *   mangoseal rekey   <sealedTree|glob> [--new-password "value"] [--upgrade]
@@ -225,7 +225,7 @@ namespace MangoSeal
             Console.WriteLine(
 @"
 Usage (the ONLY bare argument is the target directory/glob; everything else is a switch):
-  mangoseal seal    <dir|glob> [--format 1|2] [--strength balanced|strong|paranoid] [--no-verify] [--yes]
+  mangoseal seal    <dir|glob> [--strength balanced|strong|paranoid] [--no-verify] [--yes]
   mangoseal unseal  <sealedTree|glob> [--no-verify] [--yes]
   mangoseal passwd  <sealedTree|glob> [--new-password ""value""] [--strength ...] [--yes]
   mangoseal rekey   <sealedTree|glob> [--new-password ""value""] [--upgrade] [--strength ...] [--no-verify] [--yes]
@@ -250,16 +250,15 @@ Options:
   -v, --version       show the version
 
 seal:
-  --format <1|2>      choose v2 (default) or v1 for use with older MangoSeal releases
   --strength <preset> Argon2id cost: balanced | strong (default) | paranoid
   --kdf-mem <MiB> / --kdf-time <passes> / --kdf-lanes <n>   raw Argon2id overrides
   --no-verify         skip the post-build verification pass (also valid on unseal, rekey)
 
-passwd (fast password change for v2 vaults):
+passwd (fast password change):
   Replace the password that unlocks the existing vault key. Only mango.db is replaced.
 
 rekey (rotate the vault key with a full encrypted rewrite):
-  --upgrade           upgrade a v1 vault to v2 during the verified rewrite
+  --upgrade           also upgrade a legacy-format vault during the verified rewrite
   Provide the current password again as the new password to keep it.
 
 passwd and rekey:

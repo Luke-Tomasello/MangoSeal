@@ -60,9 +60,9 @@ internal static class HeadlessUi
         WaitFor(() => window.GetVisualDescendants().OfType<TextBlock>()
             .FirstOrDefault(block => block.IsEffectivelyVisible && block.Text == text), $"the label {text}");
 
-    public static async Task<T> WaitFor<T>(Func<T?> find, string description) where T : class
+    public static async Task<T> WaitFor<T>(Func<T?> find, string description, TimeSpan? timeout = null) where T : class
     {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
+        var deadline = DateTime.UtcNow.Add(timeout ?? TimeSpan.FromSeconds(10));
         do
         {
             if (find() is T value)
@@ -95,12 +95,12 @@ internal static class HeadlessUi
     public static IReadOnlyList<TestRow> Rows(Window dialog) =>
         Control<ItemsControl>(dialog, "ResultsList").Items.Cast<TestRow>().ToArray();
 
-    public static Task<Button> Finished(Window dialog) =>
+    public static Task<Button> Finished(Window dialog, TimeSpan? timeout = null) =>
         WaitFor(() =>
         {
             var action = Control<Button>(dialog, "ActionButton");
             return action.IsEnabled && Equals(action.Content, "Close") ? action : null;
-        }, $"the result of {dialog.Title}");
+        }, $"the result of {dialog.Title}", timeout);
 
     public static async Task CloseResult(Window dialog)
     {

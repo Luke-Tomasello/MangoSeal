@@ -86,7 +86,7 @@ namespace MangoSeal.Core
             public SealDb Rewrap(string password, ReadOnlySpan<byte> master, KdfParams? newKdf)
             {
                 if (!UsesWrappedKey)
-                    throw new InvalidOperationException("Fast password changes require a v2 vault.");
+                    throw new InvalidOperationException("This vault uses MangoSeal's original format; rotate its key to upgrade it before a fast password change.");
 
                 KdfParams kdf = newKdf ?? _kdf;
                 ValidateWrappedKdf(kdf);

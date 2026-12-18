@@ -3,14 +3,14 @@
 MangoSeal offers two operations. Both keep the vault sealed throughout.
 
 - **Change Password (fast)** replaces the protected key record in `mango.db`.
-  The same vault key protects the current files and names. This works with v2 vaults.
+  The same vault key protects the current files and names.
 - **Rotate Vault Key (slow)** generates fresh encryption keys and verifies a new
   encrypted copy before promoting it. It rewrites contents, catalogs, and filename
   tokens. Allow temporary space for a second encrypted copy of one vault at a time.
 
 If an old password and a copy of its key record may have been exposed, rotate
-the vault key. A saved v2 key record and its matching password can unlock the
-same vault key even after a fast password change. A complete older backup can
+the vault key. A saved copy of the key record and its matching password can unlock
+the same vault key even after a fast password change. A complete older backup can
 still be opened with the credentials from that backup.
 [Example of the same key-wrapping behavior](https://docs.cryptomator.org/desktop/password-and-recovery-key/).
 
@@ -28,10 +28,9 @@ against every target before making changes. The progress dialog shows each
 result. After rotation MangoSeal reopens the vault with its new keys. If the
 batch stops, the results distinguish completed, failed, and pending vaults.
 
-For a selection that includes v1 vaults, **Rotate Vault Key** performs their
-one-time upgrade to v2. The chooser explains this before you start. After the
-upgrade, those vaults can use fast changes. Opening an upgraded vault requires
-a MangoSeal build that supports v2.
+For a selection that includes vaults in MangoSeal's original format, **Rotate
+Vault Key** performs their one-time upgrade. The chooser explains this before you
+start. After the upgrade, those vaults can use fast changes.
 
 ## Command line
 ```
@@ -39,10 +38,10 @@ mangoseal passwd <sealedTree|glob> [--new-password "value"] [--strength ...] [--
 mangoseal rekey  <sealedTree|glob> [--new-password "value"] [--upgrade] [--strength ...] [--yes]
 ```
 
-`passwd` is the fast v2 password change. `rekey` rotates the vault key by rewriting
+`passwd` is the fast password change. `rekey` rotates the vault key by rewriting
 the tree. To rotate while keeping the same password, enter it again at the new
-password prompt. `rekey` preserves the vault format by default. Add `--upgrade` to
-perform a verified v1-to-v2 rewrite.
+password prompt. Add `--upgrade` to also upgrade a vault in MangoSeal's original
+format during the rewrite.
 
 Both commands accept a glob of sealed vaults with a shared current password.
 The current password comes from the prompt, `--password`, or stdin. When input is
@@ -68,5 +67,5 @@ If the process exits between those moves, a single-target `rekey` can move the
 original back. A remaining working sibling is preserved for review.
 
 The key update returns exit `4` for failed authentication. A damaged vault,
-occupied transaction path, or v1 target for the fast change returns `2`. Rotation
+occupied transaction path, or an original-format target for the fast change returns `2`. Rotation
 also refuses files added to the encrypted tree outside its catalog.
