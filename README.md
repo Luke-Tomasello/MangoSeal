@@ -10,7 +10,9 @@ Unlike an encrypted ZIP or RAR — one monolithic archive you must rewrite in fu
 change a single file — MangoSeal keeps your data *as a tree*. Backup, copy, and sync
 tools still work file-by-file and incrementally; only the files that changed move.
 
-## Desktop and command line
+## Two ways to use it
+
+### Desktop app
 
 Use **File → Seal Folder(s)…** to encrypt ordinary folders in place and open
 the resulting vaults. Browse, find, and check files from the vault tree. **Export**
@@ -18,6 +20,8 @@ makes decrypted copies in a destination you choose and keeps the source sealed.
 **Vault → Unseal in Place…** turns selected vaults back into ordinary folders and
 removes them from the browser as they finish. **Vault → Change Password…** offers
 a fast password change or a full vault key rotation.
+
+### Command line
 
 The `mangoseal` command line also supports seal and unseal operations. New
 seals use v2 by default, and current builds open both v1 and v2 vaults
