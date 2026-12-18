@@ -13,6 +13,7 @@
   <ItemGroup>
     <AppVersionSource Include="$(MSBuildThisFileDirectory)Program.cs" />
     <AppVersionSource Include="$(MSBuildThisFileDirectory)MangoSeal.Core" />
+    <AppVersionSource Include="$(MSBuildThisFileDirectory)MangoSeal.Gui" />
     <AppVersionSource Include="$(MSBuildThisFileDirectory)MangoSeal.Version.props" />
   </ItemGroup>
 </Project>

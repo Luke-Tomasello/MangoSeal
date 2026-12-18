@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MangoSeal.Gui.ConflictDialog"
+        Width="460" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="File already exists">
+
+    <StackPanel Margin="16" Spacing="10">
+
+        <TextBlock Text="A file already exists at the destination:" TextWrapping="Wrap" />
+        <TextBlock x:Name="PathText" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="Overwrite it?" Margin="0,2,0,0" />
+
+        <WrapPanel HorizontalAlignment="Right" Margin="0,4,0,0">
+            <Button Content="Overwrite" Classes="accent" Margin="6,4,0,0" Click="OnYes" />
+            <Button Content="Skip" Margin="6,4,0,0" Click="OnNo" />
+            <Button Content="Overwrite All" Margin="6,4,0,0" Click="OnAll" />
+            <Button Content="Skip All" Margin="6,4,0,0" Click="OnSkipAll" />
+            <Button Content="Cancel" IsCancel="True" Margin="6,4,0,0" Click="OnCancel" />
+        </WrapPanel>
+
+    </StackPanel>
+
+</Window>

@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:gui="using:MangoSeal.Gui"
+        x:Class="MangoSeal.Gui.AboutDialog"
+        x:DataType="gui:AboutDialog"
+        Width="450" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/mangoseal.ico" Title="About MangoSeal">
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto" ColumnDefinitions="32,*"
+          RowSpacing="12" ColumnSpacing="12">
+        <Image x:Name="AboutIcon" Width="32" Height="32" VerticalAlignment="Top"
+               Source="/Assets/mangoseal.ico" />
+
+        <ScrollViewer Grid.Column="1" MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="MangoSeal" FontWeight="SemiBold" FontSize="18" />
+                    <TextBlock x:Name="VersionLabel" Text="{Binding VersionText}" />
+                </StackPanel>
+
+                <SelectableTextBlock x:Name="ProductDetails" Text="{Binding ProductDetailsText}" TextWrapping="Wrap" />
+
+                <Border Height="1" Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+
+                <SelectableTextBlock x:Name="ThirdPartyDetails" Text="{Binding ThirdPartyText}" TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button Grid.Row="1" Grid.Column="1" Content="OK" MinWidth="80" HorizontalAlignment="Right"
+                HorizontalContentAlignment="Center" Classes="accent" IsDefault="True" IsCancel="True" Click="OnClose" />
+    </Grid>
+
+</Window>

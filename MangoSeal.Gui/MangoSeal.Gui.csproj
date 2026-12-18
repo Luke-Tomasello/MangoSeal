@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- WinExe so the Windows build launches with no console window (GUI subsystem). On Linux and
+         macOS this is treated as an ordinary executable. The subsystem flag is the one real build
+         difference from the CLI (which is a console Exe). -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>MangoSeal.Gui</RootNamespace>
+    <AssemblyName>MangoSeal.Gui</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- embeds the icon in the Windows .exe (Explorer/taskbar); ignored on non-Windows builds -->
+    <ApplicationIcon>Assets\mangoseal.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- same version as the CLI and the engine: one tool, one version (Major.Minor + history in the props) -->
+  <Import Project="..\MangoSeal.Version.props" />
+
+  <ItemGroup>
+    <!-- bundled app assets (the window/taskbar icon), addressable as avares:/Assets/... -->
+    <AvaloniaResource Include="Assets\**" />
+    <None Include="..\LICENSE.txt;..\THIRD-PARTY-NOTICES.md"
+          Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <!-- desktop backends (Win32 / X11 / macOS) + the classic desktop lifetime -->
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <!-- the built-in Fluent theme used by App.axaml -->
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the GUI will drive the engine through its public VaultSession API, exactly as the CLI does;
+         referenced now so the whole assembly graph is proven to build on every target platform. -->
+    <ProjectReference Include="..\MangoSeal.Core\MangoSeal.Core.csproj" />
+  </ItemGroup>
+
+</Project>

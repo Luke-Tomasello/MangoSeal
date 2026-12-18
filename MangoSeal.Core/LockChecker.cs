@@ -24,57 +24,56 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Security.Cryptography;
 using System.Text;
+
+// Serializes cooperating writers for the same vault path. A process exit releases the
+// mutex, so a failed operation leaves only the regular transaction artifacts to inspect.
+internal sealed class VaultMutationLock : IDisposable
+{
+    private readonly Mutex _mutex;
+
+    private VaultMutationLock(Mutex mutex) => _mutex = mutex;
+
+    public static VaultMutationLock? TryAcquire(string path)
+    {
+        // Treat case variants as one path. This also covers case-insensitive mounts.
+        string root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)).ToUpperInvariant();
+        string id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root)));
+        var mutex = new Mutex(false, "MangoSeal.Vault." + id);
+        try
+        {
+            if (mutex.WaitOne(0))
+                return new VaultMutationLock(mutex);
+        }
+        catch (AbandonedMutexException)
+        {
+            // WaitOne granted the mutex. The normal transaction checks handle existing artifacts.
+            return new VaultMutationLock(mutex);
+        }
+        catch
+        {
+            mutex.Dispose();
+            throw;
+        }
+        mutex.Dispose();
+        return null;
+    }
+
+    public void Dispose()
+    {
+        _mutex.ReleaseMutex();
+        _mutex.Dispose();
+    }
+}
 
 internal static class LockChecker
 {
-    public static bool TryProbeRename(DirectoryInfo dir, out string error)
+    // Check for Windows file locks without renaming the live directory during preflight.
+    public static bool CheckLocks(string rootPath, string dbPath, TextWriter output, TextWriter errors)
     {
-        error = "";
-
-        // skip the root of the tree (caller's decision)
-        var parent = dir.Parent;
-        if (parent == null) return true;
-
-        string original = dir.FullName;
-
-        // Use Path.GetRandomFileName() for the probe name (kept in same parent directory)
-        string tempName = Path.GetRandomFileName();   // safe, unique
-        string tempPath = Path.Combine(parent.FullName, tempName);
-
-        try
-        {
-            // Attempt rename → this fails with sharing violation if ANY process is inside dir
-            Directory.Move(original, tempPath);
-        }
-        catch (Exception ex)
-        {
-            error = $"Cannot rename directory:\n  {dir.FullName}\nReason: {ex.Message}";
-            return false;
-        }
-
-        // Rename back
-        try
-        {
-            Directory.Move(tempPath, original);
-        }
-        catch (Exception ex)
-        {
-            // Extremely unlikely unless something jumped in between (AV scanner etc.)
-            error = $"Rename-back failure:\n  temp:{tempPath}\n  orig:{original}\nReason: {ex.Message}";
-            return false;
-        }
-
-        return true;
-    }
-
-    // --- Restart Manager preflight (Windows only) -------------------------------
-    public static bool CheckLocks(string rootPath, string dbPath)
-    {
-        // Restart Manager is Windows-only. On Linux/macOS, skip it: Unix advisory-locking
-        // semantics let the rename-based commit proceed even with files open, so the failure
-        // mode this guards against does not arise there, and the portable TryProbeRename()
-        // preflight has already run.
+        // Restart Manager is Windows-only. The transaction's directory moves handle commit
+        // failures on every platform.
         if (!OperatingSystem.IsWindows())
             return true;
 
@@ -89,7 +88,7 @@ internal static class LockChecker
         if (rc != 0)
         {
             // Per your preference: fail-quiet if RM is unavailable
-            Console.WriteLine($"Debug: RmStartSession rc={rc} (Restart Manager unavailable). Skipping lock check.");
+            output.WriteLine($"Debug: RmStartSession rc={rc} (Restart Manager unavailable). Skipping lock check.");
             return true;
         }
 
@@ -101,7 +100,7 @@ internal static class LockChecker
             rc = RmRegisterResources(handle, (uint)files.Length, files, 0, null, 0, null);
             if (rc != 0)
             {
-                Console.WriteLine($"Debug: RmRegisterResources rc={rc} (continuing without lock list).");
+                output.WriteLine($"Debug: RmRegisterResources rc={rc} (continuing without lock list).");
                 return true; // don’t block the run if registration failed
             }
 
@@ -121,7 +120,7 @@ internal static class LockChecker
                     string name = p.strAppName;
                     int pid = (int)p.Process.dwProcessId;
 
-                    Console.Error.WriteLine(
+                    errors.WriteLine(
                         "[ERROR] Another process is holding this tree.\n" +
                         $"  Offender: {name} (PID {pid})\n" +
                         $"  Example path in use: {root}\n" +

@@ -1,0 +1,31 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:gui="using:MangoSeal.Gui"
+             x:Class="MangoSeal.Gui.App"
+             RequestedThemeVariant="Default">
+
+    <Application.Resources>
+        <DataTemplate x:Key="VaultResultTemplate" x:DataType="gui:TestRow">
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="8,5">
+                <TextBlock Grid.Column="0" Text="{Binding Glyph}"
+                           Foreground="{Binding Accent}" FontWeight="Bold"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Detail}" Opacity="0.7" FontSize="11"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding Outcome}"
+                           Foreground="{Binding Accent}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="10,0,0,0" />
+            </Grid>
+        </DataTemplate>
+    </Application.Resources>
+
+    <!-- The built-in Fluent theme; follows the OS light/dark setting via RequestedThemeVariant. -->
+    <Application.Styles>
+        <FluentTheme />
+    </Application.Styles>
+
+</Application>

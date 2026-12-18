@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Direct-Core contract tests (MangoSeal.Core.VaultSession). Test-only: never shipped; the
+       GitHub publish manifest allowlists runtime files only, and releases publish MangoSeal.csproj.
+       Zero external dependencies, matching the rest of MangoSeal. Run it with "dotnet run" on this
+       project and pass the built mangoseal.dll path via the cli argument (see Program.cs header). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>MangoSeal.CoreTests</RootNamespace>
+    <AssemblyName>MangoSeal.CoreTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\MangoSeal.Core\MangoSeal.Core.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MangoSeal.Gui.VaultConversionDialog"
+        Width="590" Height="480" MinWidth="455" MinHeight="390"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/mangoseal.ico">
+
+    <Grid Margin="16" RowDefinitions="*,Auto" RowSpacing="12">
+        <Grid x:Name="SetupPanel" RowDefinitions="Auto,*,Auto,Auto,Auto" RowSpacing="9">
+            <StackPanel Spacing="5">
+                <TextBlock x:Name="ScopeLabel" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock x:Name="OperationNote" TextWrapping="Wrap" />
+                <TextBlock Text="Allow temporary disk space for a second copy of the largest selected folder."
+                           TextWrapping="Wrap" />
+            </StackPanel>
+            <Border Grid.Row="1" BorderThickness="1" CornerRadius="4" Padding="8"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="TargetList" Spacing="5" />
+                </ScrollViewer>
+            </Border>
+            <Button x:Name="SelectAllButton" Grid.Row="2" Content="Select All" Click="OnSelectAll" />
+
+            <Grid x:Name="PasswordsPanel" Grid.Row="3" RowDefinitions="Auto,Auto"
+                  ColumnDefinitions="Auto,*" ColumnSpacing="12" RowSpacing="6">
+                <TextBlock Text="Password" VerticalAlignment="Center" />
+                <TextBox x:Name="PasswordInput" Grid.Column="1" PasswordChar="&#x2022;"
+                         AutomationProperties.Name="Password" />
+                <TextBlock Grid.Row="1" Text="Confirm password" VerticalAlignment="Center" />
+                <TextBox x:Name="ConfirmPasswordInput" Grid.Row="1" Grid.Column="1" PasswordChar="&#x2022;"
+                         AutomationProperties.Name="Confirm password" />
+            </Grid>
+            <TextBlock x:Name="PromptError" Grid.Row="4" IsVisible="False" TextWrapping="Wrap" />
+        </Grid>
+
+        <Grid x:Name="ProgressPanel" IsVisible="False" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+            <TextBlock x:Name="ProgressLine" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <ProgressBar x:Name="Bar" Grid.Row="1" Minimum="0" Height="6" />
+            <Border Grid.Row="2" BorderThickness="1" CornerRadius="4"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ResultsList" ItemTemplate="{StaticResource VaultResultTemplate}" Margin="2" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Click="OnCancel" />
+            <Button x:Name="ActionButton" Classes="accent" IsDefault="True" Click="OnAction" />
+        </StackPanel>
+    </Grid>
+</Window>

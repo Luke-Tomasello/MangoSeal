@@ -1,0 +1,7 @@
+Desktop vault browser
+
+• Open one or more sealed vaults together and browse their original folder names.
+• Find files by name and see where each result landed in the breadcrumb.
+• Run Quick or Full integrity checks on selected files, folders, or vaults.
+• Export decrypted copies to a destination you choose.
+• Open vaults at startup using folder paths or glob patterns and an optional password.

@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MangoSeal.Gui.ExtractDialog"
+        Width="560" Height="440" MinWidth="440" MinHeight="300"
+        WindowStartupLocation="CenterOwner"
+        Title="Export">
+
+    <Grid Margin="16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="8">
+
+        <!-- The vault being exported and its progress. -->
+        <TextBlock Grid.Row="0" x:Name="ProgressLine" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ProgressBar Grid.Row="1" x:Name="Bar" Minimum="0" Maximum="100" Height="6" />
+
+        <!-- results accrue here: one row per finished vault, newest appended at the bottom -->
+        <Border Grid.Row="2" BorderThickness="1" CornerRadius="4"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <ScrollViewer x:Name="ResultsScroll" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="ResultsList" ItemTemplate="{StaticResource VaultResultTemplate}" Margin="2" />
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button x:Name="ActionButton" Content="Cancel" IsCancel="True" Click="OnAction" />
+        </StackPanel>
+
+    </Grid>
+
+</Window>

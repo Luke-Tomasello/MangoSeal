@@ -10,6 +10,19 @@ Unlike an encrypted ZIP or RAR — one monolithic archive you must rewrite in fu
 change a single file — MangoSeal keeps your data *as a tree*. Backup, copy, and sync
 tools still work file-by-file and incrementally; only the files that changed move.
 
+## Desktop and command line
+
+Use **File → Seal Folder(s)…** to encrypt ordinary folders in place and open
+the resulting vaults. Browse, find, and check files from the vault tree. **Export**
+makes decrypted copies in a destination you choose and keeps the source sealed.
+**Vault → Unseal in Place…** turns selected vaults back into ordinary folders and
+removes them from the browser as they finish. **Vault → Change Password…** offers
+a fast password change or a full vault key rotation.
+
+The `mangoseal` command line also supports seal and unseal operations. New
+seals use v2 by default. Use `seal --format 1` when the vault needs to open with
+an older release. Current builds can open both formats.
+
 ## Why MangoSeal
 
 **Strong, authenticated encryption**
@@ -26,24 +39,28 @@ tools still work file-by-file and incrementally; only the files that changed mov
 - **Constant memory**: files stream through in ~1 MiB chunks, so a 2 GB file seals in
   tens of megabytes of RAM. There is no per-file size ceiling.
 
-**Transactional and safe**
-- MangoSeal never edits in place. It builds the complete encrypted (or decrypted) tree
-  **out-of-place**, **cryptographically verifies every file**, then commits atomically with
-  directory renames. The original is untouched until the new tree is proven good, and any
-  failure rolls back. It also pre-checks for locked files and names the process holding them.
+**Verified vault updates**
+- Seal, unseal, and key rotation build the replacement tree beside the original,
+  verify it by default, and then swap it into place. A fast password change on
+  v2 verifies a new key record and replaces only `mango.db`.
 
 **Private by design**
 - Runs **100% offline** — no network, no telemetry, no cloud, no account, no AI.
-- Pure managed code with **no NuGet dependencies** (Argon2 is compiled in from source).
+- The CLI and Core have **no NuGet dependencies**. Argon2 is compiled in from source.
 
 ## Download
 
-Ready-to-run, self-contained Windows (x64) builds are published on the
-[**Releases**](https://github.com/Luke-Tomasello/MangoSeal/releases/latest) page —
-no .NET install required.
+Download the desktop app or command-line tool from
+[**Releases**](https://github.com/Luke-Tomasello/MangoSeal/releases/latest).
+Both are self-contained.
 
-> **Note:** the GitHub release build is **not code-signed**, so Windows SmartScreen may
-> warn on first run.
+- **Desktop** uses `MangoSeal-Desktop-<platform>.zip`.
+- **Command line** uses `MangoSeal-<platform>.zip`.
+
+Choose `win-x64` for Windows, `linux-x64` for Linux, `osx-x64` for Intel Macs,
+or `osx-arm64` for Apple silicon. See [Download & Install](Docs/wiki/Download.md)
+for launch instructions. Windows SmartScreen may warn about the unsigned
+Windows executables.
 
 ## Build from source
 
@@ -53,22 +70,48 @@ You'll need the **.NET 8 SDK**.
 dotnet build MangoSeal.sln -c Release
 ```
 
-There are **no NuGet dependencies** — Argon2 (Isopoh) is included as source — so a
-self-contained single-file build is just:
+Build a self-contained, single-file CLI with the following command.
 
 ```powershell
 dotnet publish MangoSeal.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-## Using it
+### Run the desktop app from source
+
+The desktop project restores its Avalonia packages from NuGet.
+
+```powershell
+dotnet run --project MangoSeal.Gui/MangoSeal.Gui.csproj -c Release
+```
+
+### Open vaults when launching the desktop app
+
+Pass one or more vault folders or glob patterns to the desktop executable.
+Quote paths with spaces and patterns containing `*` or `?` in the folder name.
+
+```powershell
+.\MangoSeal.Gui.exe "C:\Vaults\Photos" "D:\Vaults\Work Records"
+.\MangoSeal.Gui.exe "C:\Temp\Documents*"
+.\MangoSeal.Gui.exe "C:\Vaults\Photos" --password "example password"
+```
+
+Each glob adds the sealed vaults it matches. Use several patterns or mix them
+with explicit paths.
+
+MangoSeal prompts when you omit `--password`. If you supply one, it tries that
+password once across the selected vaults and prompts for any that need a different
+password. Use the prompt to keep the password out of command arguments and shell history.
+
+## Command-line usage
 
 The only bare argument is the target directory (or glob); everything else is an explicit switch.
 Switches accept either `--name value` or Linux-style `--name=value`.
 
 ```
-mangoseal seal    <dir|glob> [--strength balanced|strong|paranoid] [--no-verify] [--yes]
+mangoseal seal    <dir|glob> [--format 1|2] [--strength balanced|strong|paranoid] [--no-verify] [--yes]
 mangoseal unseal  <sealedTree|glob> [--no-verify] [--yes]
-mangoseal rekey   <sealedTree|glob> [--new-password "value"] [--strength ...] [--no-verify] [--yes]
+mangoseal passwd  <sealedTree|glob> [--new-password "value"] [--strength ...] [--yes]
+mangoseal rekey   <sealedTree|glob> [--new-password "value"] [--upgrade] [--strength ...] [--no-verify] [--yes]
 mangoseal peek    <dir|parent|glob> [--find "text"] [--flat]
 mangoseal open    <dir|parent|glob>
 mangoseal extract <sealedTree> --to <dest> [--only "path|glob"]... [--force]
@@ -91,19 +134,14 @@ mangoseal version                            (also --version, -v)
   safe default. In **PowerShell**, quote the password — an unquoted leading `#` starts a comment (so
   `#secret` would be dropped before MangoSeal ever sees it), and `` $ ` ; | & ( ) `` and spaces are
   special too: `mangoseal unseal Vault --password '#secret'`.
-- **rekey** changes a sealed vault's password without unsealing it first. Because the password is the
-  root of the whole key tree, every file and name map is re-encrypted and re-tokenized — but it is
-  done as one atomic, streaming pass directly from old ciphertext to new (no plaintext is ever written
-  to disk), and the on-disk format is unchanged. Give the old password as you would to `unseal`, and
-  the new one with `--new-password "value"` or by answering the twice-asked prompt (`--new-password`
-  is required if input is piped, since stdin then carries only the old password). The vault's existing
-  Argon2id cost is preserved unless you pass `--strength`/`--kdf-*` to raise it at the same time. A
-  wrong old password changes nothing (exit `4`); if the tree has files added after sealing, rekey
-  refuses just like `unseal` (exit `2`). An interrupted rekey leaves the original recoverable, and the
-  next run restores it automatically.
-- **Batch (globbing).** `seal`, `unseal`, and `rekey` also accept a **glob** target (containing `*` or
+- **passwd** changes a v2 vault's unlock password by replacing its protected key
+  record. **rekey** rotates the vault key with a full encrypted rewrite.
+  Use `rekey --upgrade` for a deliberate v1-to-v2 migration. Both commands accept
+  a new password through a confirmed prompt or `--new-password`. See
+  [Changing a vault's password](https://github.com/Luke-Tomasello/MangoSeal/wiki/Changing-a-Password).
+- **Batch (globbing).** `seal`, `unseal`, `passwd`, and `rekey` accept a **glob** target (containing `*` or
   `?`, e.g. `"Vaults\*"`) to act on many trees at once — `seal` on the plain folders it matches,
-  `unseal`/`rekey` on the sealed vaults. A match in the wrong state (already sealed / already unsealed)
+  the other commands on sealed vaults. A match in the wrong state (already sealed / already unsealed)
   is skipped with a note; a damaged vault is reported and left alone. Crucially, the **whole batch is
   validated first** — every target's state and password are checked, read-only, like `open` — so a
   wrong password or wrong state aborts the batch **before anything on disk changes**; only then does
@@ -136,12 +174,13 @@ mangoseal version                            (also --version, -v)
   without asking, and a non-interactive run refuses to overwrite unless `--force` is given. Each file
   is decrypted to a temporary sibling and moved into place only after it authenticates, so a failed
   or forced extraction from a corrupt source never destroys or truncates an existing destination file.
-- **test** verifies a sealed tree is intact **without extracting** — like the Test command in
-  WinRAR/7-Zip. By default it decrypts every file to nothing and checks its AES-GCM authentication
+- **test** verifies one complete sealed vault **without extracting**. By default it decrypts
+  every file to nothing and checks its AES-GCM authentication
   tags, so it detects a wrong password, truncation, or any corruption/tampering; `--quick` instead
   checks only each file's header and framed length (fast, but won't catch interior bit-rot). Nothing
-  is written to disk. Inside `open`, `test` verifies from where you're standing (the current folder,
-  a subfolder, or `/` for the whole tree). Exit `0` if every file passes, `2` if any fails.
+  is written to disk. The top-level command exits `0` if every file passes and `2` if any fails.
+  Inside `open`, `test [folder]` checks the current or specified folder and its descendants.
+  Use `test /` to check all open vaults.
 - Exit codes: `0` success · `1` usage/fatal · `2` operation failed · `3` already in that state · `4` wrong password.
 
 > **Keep your password.** There is no recovery and no back door: lose the password and the

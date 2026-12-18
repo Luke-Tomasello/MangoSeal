@@ -1,0 +1,51 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MangoSeal.Gui.DomainUnlockDialog"
+        Width="480" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Title="Unlock vaults">
+
+    <StackPanel Margin="16" Spacing="8">
+
+        <TextBlock x:Name="Heading" FontSize="16" FontWeight="SemiBold" />
+
+        <!-- One row per selected vault: name + path on the left, unlock status on the right. Compiled
+             bindings off so the row template binds by reflection against VaultRow. -->
+        <Border BorderThickness="1" CornerRadius="4"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <ScrollViewer MaxHeight="200" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl x:Name="VaultList" x:CompileBindings="False" Margin="2">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="*,Auto" Margin="6,4">
+                                <StackPanel Grid.Column="0" Spacing="1">
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding Path}" Opacity="0.6" FontSize="11"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Status}"
+                                           VerticalAlignment="Center" Margin="10,0,0,0"
+                                           Opacity="0.85" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <TextBox x:Name="PasswordInput" Margin="0,4,0,0"
+                 PlaceholderText="Password"
+                 PasswordChar="&#x2022;" />
+
+        <TextBlock x:Name="StatusText" TextWrapping="Wrap" Opacity="0.9" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+            <Button x:Name="UnlockButton" Content="Unlock" Classes="accent" IsDefault="True" Click="OnUnlock" />
+            <Button Content="Cancel" IsCancel="True" Click="OnCancel" />
+        </StackPanel>
+
+    </StackPanel>
+
+</Window>

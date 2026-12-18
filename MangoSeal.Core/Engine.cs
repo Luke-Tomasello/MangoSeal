@@ -29,7 +29,7 @@ using Isopoh.Cryptography.SecureArray;
 
 namespace MangoSeal.Core
 {
-    internal static class Engine
+    internal static partial class Engine
     {
         // Password KDF: Argon2id (memory-hard). mango.db stores kdfTag + the Argon2 cost params per
         // archive, so unseal reproduces them with no flag and `seal --strength` can dial them up.
@@ -40,7 +40,6 @@ namespace MangoSeal.Core
         internal static readonly byte[] NAME_KEY_LABEL = Encoding.UTF8.GetBytes("name-key");
         internal static readonly byte[] FILE_KEY_LABEL = Encoding.UTF8.GetBytes("file-key");
         internal const string DB_MAGIC = "MSDB";  // mango.db magic
-        internal const byte DB_VERSION = 1;
         internal const string FILE_MAGIC = "MS01"; // per-file header magic
         internal const string MAP_FILENAME = ".mango.map";
         internal const byte FILE_FLAG_AAD = 0x01;  // include path token as AAD
@@ -904,70 +903,6 @@ namespace MangoSeal.Core
         // ────────────────────────────────────────────────────────────────────────
         // mango.db persistence
         // ────────────────────────────────────────────────────────────────────────
-        internal sealed class SealDb
-        {
-            public byte[] Salt { get; private set; } = Array.Empty<byte>();
-            public byte[] Tweak { get; private set; } = Array.Empty<byte>();
-            public int TimeCost { get; private set; }
-            public int MemoryCostKiB { get; private set; }
-            public int Lanes { get; private set; }
-
-            public static SealDb CreateNew(KdfParams kdf)
-            {
-                return new SealDb
-                {
-                    Salt = RandomNumberGenerator.GetBytes(128),
-                    Tweak = RandomNumberGenerator.GetBytes(128),
-                    TimeCost = kdf.TimeCost,
-                    MemoryCostKiB = kdf.MemoryKiB,
-                    Lanes = kdf.Lanes
-                };
-            }
-
-            // Layout (all little-endian): magic(4) | version(1) | kdfTag(1) | saltLen(4) | tweakLen(4) |
-            //                             timeCost(4) | memoryKiB(4) | lanes(4) | salt | tweak
-            public static SealDb Load(string path)
-            {
-                using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var br = new BinaryReader(fs, Encoding.UTF8, leaveOpen: false);
-                var magic = Encoding.ASCII.GetString(br.ReadBytes(4));
-                if (magic != DB_MAGIC) throw new InvalidDataException("mango.db: bad magic");
-                byte ver = br.ReadByte();
-                if (ver != DB_VERSION) throw new InvalidDataException($"mango.db: unsupported version {ver}");
-                byte kdfTag = br.ReadByte();
-                if (kdfTag != KDF_ARGON2ID) throw new InvalidDataException($"mango.db: unsupported kdf tag {kdfTag}");
-                int saltLen = br.ReadInt32();
-                int tweakLen = br.ReadInt32();
-                int timeCost = br.ReadInt32();
-                int memoryKiB = br.ReadInt32();
-                int lanes = br.ReadInt32();
-                byte[] salt = br.ReadBytes(saltLen);
-                byte[] tweak = br.ReadBytes(tweakLen);
-                if (salt.Length != saltLen || tweak.Length != tweakLen) throw new InvalidDataException("mango.db: truncated");
-                return new SealDb { Salt = salt, Tweak = tweak, TimeCost = timeCost, MemoryCostKiB = memoryKiB, Lanes = lanes };
-            }
-
-            public void Save(string path)
-            {
-                string? dir = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
-                using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
-                using var bw = new BinaryWriter(fs, Encoding.UTF8, leaveOpen: false);
-                bw.Write(Encoding.ASCII.GetBytes(DB_MAGIC));
-                bw.Write(DB_VERSION);
-                bw.Write(KDF_ARGON2ID);   // kdfTag = 1 (Argon2id)
-                bw.Write(Salt.Length);
-                bw.Write(Tweak.Length);
-                bw.Write(TimeCost);
-                bw.Write(MemoryCostKiB);
-                bw.Write(Lanes);
-                bw.Write(Salt);
-                bw.Write(Tweak);
-                bw.Flush();
-            }
-        }
-
-        // Argon2id cost parameters for a seal. Stored in mango.db so unseal reproduces them.
         internal readonly struct KdfParams
         {
             public readonly int TimeCost;    // passes
@@ -1006,6 +941,31 @@ namespace MangoSeal.Core
             {
                 Master = master; NameKey = nameKey; FileKey = fileKey;
             }
+        }
+
+        private static CryptKeys ExpandKeys(byte[] master, byte[] tweak)
+        {
+            byte[]? nameKey = null;
+            try
+            {
+                using var hmac = new HMACSHA256(master);
+                nameKey = hmac.ComputeHash(Concat(NAME_KEY_LABEL, tweak));
+                return new CryptKeys(master, nameKey, hmac.ComputeHash(FILE_KEY_LABEL));
+            }
+            catch
+            {
+                CryptographicOperations.ZeroMemory(master);
+                if (nameKey != null)
+                    CryptographicOperations.ZeroMemory(nameKey);
+                throw;
+            }
+        }
+
+        internal static void ZeroKeys(CryptKeys keys)
+        {
+            CryptographicOperations.ZeroMemory(keys.Master);
+            CryptographicOperations.ZeroMemory(keys.NameKey);
+            CryptographicOperations.ZeroMemory(keys.FileKey);
         }
 
         // Master key = Argon2id(password, salt). Runs ONCE per seal/unseal (not per file/dir).
@@ -1099,19 +1059,10 @@ namespace MangoSeal.Core
             }
         }
 
-        // ── Read-only name tree (peek / workbench) ───────────────────────────────
-        // Decrypts the .mango.map catalog into an in-memory tree of ORIGINAL names without
-        // writing anything back to disk (uses LoadMapReadOnly -> DecryptFileToMemory). Both
-        // `peek` and the interactive workbench consume this; file contents are never touched.
-        internal sealed class PeekNode
-        {
-            public string Name = "";
-            public bool IsDir;
-            // Tokenized path from the tree root ("/"-joined), as used for on-disk location AND the
-            // per-file key binding. Empty on the tree root. Needed by extract; ignored by peek/open.
-            public string RelTokenPath = "";
-            public List<PeekNode> Children = new();
-        }
+        // Read-only name tree (peek / workbench): the PeekNode type is defined top-level in
+        // VaultSession.cs (public, for both front ends). ReadSealedTree below builds it by decrypting
+        // the .mango.map catalog into ORIGINAL names without writing anything back to disk (via
+        // LoadMapReadOnly -> DecryptFileToMemory); file contents are never touched.
 
         // Natural (logical) name order: a run of digits compares by numeric value, so
         // "documents2" sorts before "documents10" (the way Windows Explorer orders names),
@@ -1170,7 +1121,7 @@ namespace MangoSeal.Core
 
         internal static PeekNode ReadSealedTree(string sealedRootFull, string rootDisplayName, CryptKeys keys)
         {
-            var root = new PeekNode { Name = rootDisplayName, IsDir = true };
+            var root = new PeekNode(rootDisplayName, isDir: true);
             ReadSealedInto(root, sealedRootFull, "", keys);
             return root;
         }
@@ -1191,18 +1142,108 @@ namespace MangoSeal.Core
                     ? e.Token
                     : relTok + "/" + e.Token;
 
-                var node = new PeekNode { Name = e.Original, IsDir = e.IsDir, RelTokenPath = nodeRelTok };
-                parent.Children.Add(node);
-
-                if (e.IsDir)
+                if (!e.IsDir)
                 {
-                    string childSealed = Path.Combine(sealedDir, e.Token);
-                    ReadSealedInto(node, childSealed, nodeRelTok, keys);
+                    parent.AddChild(new PeekNode(e.Original, isDir: false, nodeRelTok));
+                    continue;
                 }
+
+                // Every folder of a healthy vault has its own catalog (seal writes one per directory,
+                // empty folders included). A listed subfolder that lacks one is damaged: mark it so,
+                // and do not recurse - there is nothing readable below it. Verify and extract surface
+                // the branch rather than presenting it as an empty folder.
+                string childSealed = Path.Combine(sealedDir, e.Token);
+                bool hasCatalog = File.Exists(Path.Combine(childSealed, MAP_FILENAME));
+                var node = new PeekNode(e.Original, isDir: true, nodeRelTok, damaged: !hasCatalog);
+                parent.AddChild(node);
+                if (hasCatalog)
+                    ReadSealedInto(node, childSealed, nodeRelTok, keys);
             }
         }
 
-        internal static void CleanupTransactionBackup(TransactionPaths tx)
+        // In-place unseal restores each catalog name as a single local filename. Check names
+        // during preflight as well as the write pass, including vaults made on another OS.
+        internal static void ValidateRestoreNames(IReadOnlyList<NameMapEntry> entries, string directory)
+        {
+            char[] invalid = Path.GetInvalidFileNameChars();
+            foreach (NameMapEntry entry in entries)
+            {
+                if (!IsFileName(entry.Token) || !IsFileName(entry.Original))
+                    throw new InvalidDataException($"The vault catalog contains a name that cannot be restored in place: {directory}");
+            }
+
+            bool IsFileName(string? name) =>
+                !string.IsNullOrEmpty(name) && name is not ("." or "..") &&
+                name.IndexOfAny(invalid) < 0 && !Path.IsPathRooted(name) &&
+                Path.GetFileName(name) == name;
+        }
+
+        // Walk a sealed tree and return the on-disk (tokenized) relative paths of any entries that are
+        // present on disk but absent from their directory's .mango.map catalog - i.e. files or folders
+        // added into the sealed tree after it was sealed. Unseal would silently drop these (it restores
+        // only cataloged entries, then replaces the tree), so unseal refuses when any are found.
+        // MangoSeal's own metadata is never reported: .mango.map in every directory, and mango.db at
+        // the root. The caller has already validated the password against the root map.
+        internal static List<string> ScanSealedForUntracked(string sealedRoot, CryptKeys keys,
+            bool validateRestoreNames = false)
+        {
+            var untracked = new List<string>();
+            string root = Path.GetFullPath(sealedRoot);
+
+            var queue = new Queue<(string Dir, string RelTokenized)>();
+            queue.Enqueue((root, ""));
+
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                bool isRoot = current.RelTokenized.Length == 0;
+
+                string mapPath = Path.Combine(current.Dir, MAP_FILENAME);
+                if (!File.Exists(mapPath))
+                    continue;   // a missing map is a structural fault the build pass will report
+
+                List<NameMapEntry> entries = LoadMapReadOnly(mapPath, current.RelTokenized, keys);
+                if (validateRestoreNames)
+                    ValidateRestoreNames(entries, current.Dir);
+
+                var tokens = new HashSet<string>(
+                    entries.Select(e => e.Token), StringComparer.OrdinalIgnoreCase);
+
+                foreach (string path in Directory.EnumerateFileSystemEntries(current.Dir))
+                {
+                    string name = Path.GetFileName(path);
+
+                    if (name.Equals(MAP_FILENAME, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (isRoot && name.Equals("mango.db", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if (!tokens.Contains(name))
+                    {
+                        untracked.Add(string.IsNullOrEmpty(current.RelTokenized)
+                            ? name
+                            : current.RelTokenized + "/" + name);
+                    }
+                }
+
+                // Descend only into cataloged subdirectories; an uncataloged one is already reported
+                // above and must not be walked (it has no catalog of its own to trust).
+                foreach (NameMapEntry entry in entries.Where(e => e.IsDir))
+                {
+                    string childDir = Path.Combine(current.Dir, entry.Token);
+                    if (!Directory.Exists(childDir))
+                        continue;   // a missing cataloged directory is reported by the build pass
+
+                    queue.Enqueue((childDir, string.IsNullOrEmpty(current.RelTokenized)
+                        ? entry.Token
+                        : current.RelTokenized + "/" + entry.Token));
+                }
+            }
+
+            return untracked;
+        }
+
+        internal static void CleanupTransactionBackup(TransactionPaths tx, TextWriter? errors = null)
         {
             if (!Directory.Exists(tx.Backup))
                 return;
@@ -1213,128 +1254,42 @@ namespace MangoSeal.Core
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine();
-                Console.Error.WriteLine("[warn] MangoSeal completed successfully,");
-                Console.Error.WriteLine("but the original backup could not be deleted.");
-                Console.Error.WriteLine(ex.Message);
-                Console.Error.WriteLine($"Backup retained at: {tx.Backup}");
+                errors ??= Console.Error;
+                errors.WriteLine();
+                errors.WriteLine("[warn] MangoSeal completed successfully,");
+                errors.WriteLine("but the original backup could not be deleted.");
+                errors.WriteLine(ex.Message);
+                errors.WriteLine($"Backup retained at: {tx.Backup}");
             }
         }
-        internal static void CommitSealTransaction(TransactionPaths tx)
+        // Keep the original tree until the replacement is ready. If promotion fails,
+        // put the original back or report the backup path if rollback also fails.
+        internal static void CommitTreeReplacement(TransactionPaths tx)
         {
-            bool sourceMovedToBackup = false;
-
+            Directory.Move(tx.Source, tx.Backup);
             try
             {
-                // 1) Move the untouched original out of the way.
-                Directory.Move(tx.Source, tx.Backup);
-                sourceMovedToBackup = true;
-
-                // 2) Promote the fully-built and verified working tree.
                 Directory.Move(tx.Working, tx.Source);
             }
-            catch
+            catch (Exception commitError)
             {
-                // If step 2 failed, restore the original immediately.
-                if (sourceMovedToBackup &&
-                    !Directory.Exists(tx.Source) &&
-                    Directory.Exists(tx.Backup))
+                if (!Directory.Exists(tx.Source) && Directory.Exists(tx.Backup))
                 {
                     try
                     {
                         Directory.Move(tx.Backup, tx.Source);
                     }
-                    catch (Exception rollbackEx)
+                    catch (Exception rollbackError)
                     {
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine("[CRITICAL] MangoSeal commit rollback failed.");
-                        Console.Error.WriteLine(rollbackEx.Message);
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine($"Original may remain at: {tx.Backup}");
+                        throw new IOException(
+                            $"Could not restore the original folder at {tx.Source}. Find the original at {tx.Backup}.",
+                            new AggregateException(commitError, rollbackError));
                     }
                 }
-
                 throw;
             }
         }
-        internal static void CommitUnsealTransaction(TransactionPaths tx)
-        {
-            bool sourceMovedToBackup = false;
 
-            try
-            {
-                // 1) Move the encrypted source out of the way.
-                Directory.Move(tx.Source, tx.Backup);
-                sourceMovedToBackup = true;
-
-                // 2) Promote the fully-built and verified plaintext working tree.
-                Directory.Move(tx.Working, tx.Source);
-            }
-            catch
-            {
-                // If step 2 failed, restore the encrypted source immediately.
-                if (sourceMovedToBackup &&
-                    !Directory.Exists(tx.Source) &&
-                    Directory.Exists(tx.Backup))
-                {
-                    try
-                    {
-                        Directory.Move(tx.Backup, tx.Source);
-                    }
-                    catch (Exception rollbackEx)
-                    {
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine("[CRITICAL] MangoSeal commit rollback failed.");
-                        Console.Error.WriteLine(rollbackEx.Message);
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine($"Encrypted original may remain at: {tx.Backup}");
-                    }
-                }
-
-                throw;
-            }
-        }
-        // The rekeyed tree is sealed (ciphertext) just like the original, so commit is the same
-        // two-move swap: move the original aside to the backup, then promote the re-encrypted tree.
-        // RecoverInterruptedRekey (in the CLI) knows how to finish/undo a swap interrupted between the
-        // two moves on a later run.
-        internal static void CommitRekeyTransaction(TransactionPaths tx)
-        {
-            bool sourceMovedToBackup = false;
-
-            try
-            {
-                // 1) Move the original (old-password) sealed tree out of the way.
-                Directory.Move(tx.Source, tx.Backup);
-                sourceMovedToBackup = true;
-
-                // 2) Promote the fully-built and verified re-encrypted tree.
-                Directory.Move(tx.Working, tx.Source);
-            }
-            catch
-            {
-                // If step 2 failed, restore the original immediately.
-                if (sourceMovedToBackup &&
-                    !Directory.Exists(tx.Source) &&
-                    Directory.Exists(tx.Backup))
-                {
-                    try
-                    {
-                        Directory.Move(tx.Backup, tx.Source);
-                    }
-                    catch (Exception rollbackEx)
-                    {
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine("[CRITICAL] MangoSeal rekey commit rollback failed.");
-                        Console.Error.WriteLine(rollbackEx.Message);
-                        Console.Error.WriteLine();
-                        Console.Error.WriteLine($"Original (old-password) tree may remain at: {tx.Backup}");
-                    }
-                }
-
-                throw;
-            }
-        }
         internal static IEnumerable<DirectoryInfo> WalkDirectoriesPreOrder(DirectoryInfo root)
         {
             var stack = new Stack<DirectoryInfo>();
@@ -1465,8 +1420,10 @@ namespace MangoSeal.Core
 
             private static string NormalizeDirectoryPath(string path)
             {
-                return Path.GetFullPath(path)
-                    .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+                if (Path.GetDirectoryName(directory) == null)
+                    throw new IOException($"Choose a folder with a parent directory for the working copy: {directory}");
+                return directory;
             }
         }
     }

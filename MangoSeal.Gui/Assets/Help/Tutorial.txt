@@ -1,0 +1,15 @@
+Open a vault
+
+Choose File > Open Vaults and select one or more sealed folders. Enter the password to unlock the set. To seal a folder first, run mangoseal seal <folder> from the command line.
+
+Find a file
+
+Expand folders in the tree or use Find by name. Press Enter for the next match or Shift+Enter for the previous one. The breadcrumb shows the selected path.
+
+Check or export
+
+Select a file, folder, or vault. Check runs a quick structural scan. Use the arrow beside it to choose Full Integrity Check and authenticate the contents. Export saves decrypted copies to a folder you choose. Clear the selection to check or export all open vaults.
+
+Close
+
+Choose File > Close to lock all open vaults.

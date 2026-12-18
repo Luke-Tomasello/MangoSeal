@@ -1,0 +1,235 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:MangoSeal.Gui.ViewModels"
+        x:Class="MangoSeal.Gui.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Width="560" Height="500" MinWidth="440" MinHeight="340"
+        WindowStartupLocation="CenterScreen"
+        Icon="/Assets/mangoseal.ico"
+        Title="{Binding WindowTitle, FallbackValue=MangoSeal}">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="OpenToolBrush" Color="#9D591D" />
+                    <SolidColorBrush x:Key="ExportToolBrush" Color="#345F89" />
+                    <SolidColorBrush x:Key="NoticeSuccessBrush" Color="#215D34" />
+                    <SolidColorBrush x:Key="NoticeWarningBrush" Color="#784D00" />
+                    <SolidColorBrush x:Key="NoticeErrorBrush" Color="#A62525" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="OpenToolBrush" Color="#F5BA75" />
+                    <SolidColorBrush x:Key="ExportToolBrush" Color="#9AC4ED" />
+                    <SolidColorBrush x:Key="NoticeSuccessBrush" Color="#8EE0AA" />
+                    <SolidColorBrush x:Key="NoticeWarningBrush" Color="#FFD083" />
+                    <SolidColorBrush x:Key="NoticeErrorBrush" Color="#FFAAAA" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Folder and document glyphs as vector paths (no bundled icon font): drawn in the theme
+                 foreground so they follow the OS light/dark setting. 24x24 Material-style path data. -->
+            <StreamGeometry x:Key="FolderGlyph">M10 4H4c-1.1 0-1.99 .9-1.99 2L2 18c0 1.1 .9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z</StreamGeometry>
+            <StreamGeometry x:Key="FileGlyph">M14 2H6c-1.1 0-1.99 .9-1.99 2L4 20c0 1.1 .89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z</StreamGeometry>
+
+            <StreamGeometry x:Key="OpenToolGlyph">M2 5h7l2 2h9v3H8L5 20H2V5z M9.5 12H23l-2.8 8H7L9.5 12z</StreamGeometry>
+            <StreamGeometry x:Key="ExportToolGlyph">M4 4h10v2H6v12h12v-4h2v6H4V4z M15 3h8v8h-2V6.4l-7.3 7.3-1.4-1.4L19.6 5H15V3z</StreamGeometry>
+            <StreamGeometry x:Key="CheckToolGlyph">F0 M12 2l8 3v6c0 5.5-3.1 9-8 11-4.9-2-8-5.5-8-11V5l8-3z M7.6 11.1l2.9 3 5.7-5.8 1.4 1.4-7.1 7.3-4.3-4.5 1.4-1.4z</StreamGeometry>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.notice-success">
+            <Setter Property="Foreground" Value="{DynamicResource NoticeSuccessBrush}" />
+        </Style>
+        <Style Selector="TextBlock.notice-warning">
+            <Setter Property="Foreground" Value="{DynamicResource NoticeWarningBrush}" />
+        </Style>
+        <Style Selector="TextBlock.notice-error">
+            <Setter Property="Foreground" Value="{DynamicResource NoticeErrorBrush}" />
+        </Style>
+        <Style Selector="Button.vault-tool, SplitButton.vault-tool">
+            <Setter Property="MinWidth" Value="70" />
+            <Setter Property="Padding" Value="10,5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="PathIcon.vault-tool-icon">
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
+        </Style>
+        <Style Selector="PathIcon.vault-tool-icon:disabled">
+            <Setter Property="Opacity" Value="0.45" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="12,4,12,12" RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto">
+
+        <Menu Grid.Row="0" Margin="0,0,0,4">
+            <MenuItem Header="_File">
+                <MenuItem x:Name="FileOpen" Header="_Open Vaults…" HotKey="Ctrl+O" InputGesture="Ctrl+O" Click="OnOpenVault" />
+                <MenuItem x:Name="FileSeal" Header="_Seal Folder(s)…" Click="OnSealFolders" />
+                <MenuItem x:Name="FileClose" Header="_Close" HotKey="Ctrl+W" InputGesture="Ctrl+W"
+                          IsEnabled="{Binding CanLock}" Click="OnCloseVaults" />
+                <Separator />
+                <MenuItem x:Name="FileFind" Header="_Find" HotKey="Ctrl+F" InputGesture="Ctrl+F"
+                          IsEnabled="{Binding IsOpen}" Click="OnFind" />
+                <Separator />
+                <MenuItem Header="E_xit" Click="OnExit" />
+            </MenuItem>
+            <MenuItem Header="_Edit">
+                <MenuItem x:Name="EditSelectAll" Header="Select _All" IsEnabled="{Binding IsOpen}" Click="OnSelectAll" />
+                <MenuItem x:Name="EditClearSelection" Header="_Clear Selection" Click="OnClearSelection"
+                          IsEnabled="{Binding SelectionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </MenuItem>
+            <MenuItem x:Name="VaultMenu" Header="_Vault">
+                <MenuItem x:Name="VaultQuickCheck" Header="_Quick Integrity Check" IsEnabled="{Binding IsOpen}" Click="OnTestQuick" />
+                <MenuItem x:Name="VaultFullCheck" Header="_Full Integrity Check" IsEnabled="{Binding IsOpen}" Click="OnTestFull" />
+                <Separator />
+                <MenuItem x:Name="VaultExport" Header="_Export…" IsEnabled="{Binding IsOpen}" Click="OnExport" />
+                <Separator />
+                <MenuItem x:Name="VaultChangePassword" Header="Change _Password…" IsEnabled="{Binding IsOpen}"
+                          Click="OnChangePassword" />
+                <MenuItem x:Name="VaultUnseal" Header="_Unseal in Place…" IsEnabled="{Binding IsOpen}"
+                          Click="OnUnsealVaults" />
+            </MenuItem>
+            <MenuItem x:Name="HelpMenu" Header="_Help">
+                <MenuItem x:Name="HelpTutorial" Header="_Tutorial…" Click="OnTutorial" />
+                <MenuItem x:Name="HelpWhatsNew" Header="_What's New…" Click="OnWhatsNew" />
+                <MenuItem x:Name="HelpCommandline" Header="_Commandline…" Click="OnCommandline" />
+                <Separator />
+                <MenuItem x:Name="HelpSupport" Header="_Support MangoSeal…" Click="OnSupport" />
+                <Separator />
+                <MenuItem x:Name="HelpAbout" Header="_About" Click="OnAbout" />
+            </MenuItem>
+        </Menu>
+
+        <Border Grid.Row="1" Padding="0,0,0,6" BorderThickness="0,0,0,1"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button x:Name="OpenTool" Classes="vault-tool" Click="OnOpenVault"
+                        AutomationProperties.Name="Open Vaults" ToolTip.Tip="Open vaults (Ctrl+O)">
+                    <StackPanel Spacing="4">
+                        <PathIcon Classes="vault-tool-icon" Data="{StaticResource OpenToolGlyph}"
+                                  Foreground="{DynamicResource OpenToolBrush}" />
+                        <TextBlock HorizontalAlignment="Center" FontSize="12" Text="Open" />
+                    </StackPanel>
+                </Button>
+
+                <Border Width="1" Margin="6,6" Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+
+                <SplitButton x:Name="CheckTool" Classes="vault-tool" IsEnabled="{Binding IsOpen}" Click="OnTestQuick"
+                             AutomationProperties.Name="Check Integrity"
+                             ToolTip.Tip="Quick check of the selection or all open vaults. Use the arrow to choose Full.">
+                    <SplitButton.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="Quick Integrity Check" Click="OnTestQuick" />
+                            <MenuItem Header="Full Integrity Check" Click="OnTestFull" />
+                        </MenuFlyout>
+                    </SplitButton.Flyout>
+                    <StackPanel Spacing="4">
+                        <PathIcon Classes="vault-tool-icon" Data="{StaticResource CheckToolGlyph}"
+                                  Foreground="{DynamicResource NoticeSuccessBrush}" />
+                        <TextBlock HorizontalAlignment="Center" FontSize="12" Text="Check" />
+                    </StackPanel>
+                </SplitButton>
+                <Button x:Name="ExportTool" Classes="vault-tool" IsEnabled="{Binding IsOpen}" Click="OnExport"
+                        AutomationProperties.Name="Export" ToolTip.Tip="Export decrypted copies of selected items or the open vaults">
+                    <StackPanel Spacing="4">
+                        <PathIcon Classes="vault-tool-icon" Data="{StaticResource ExportToolGlyph}"
+                                  Foreground="{DynamicResource ExportToolBrush}" />
+                        <TextBlock HorizontalAlignment="Center" FontSize="12" Text="Export" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <!-- transient status (e.g. after Lock, or when nothing is open yet) -->
+        <TextBlock Grid.Row="2" Margin="0,6,0,0" Opacity="0.85" TextWrapping="Wrap"
+                   Text="{Binding Status}"
+                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Grid x:Name="FindPanel" Grid.Row="3" Margin="0,8,0,0" ColumnDefinitions="*,Auto,Auto,Auto"
+              ColumnSpacing="8" IsVisible="{Binding IsOpen}">
+            <TextBox x:Name="FindInput" PlaceholderText="Find by name" AutomationProperties.Name="Find by name"
+                     TextChanging="OnFindTextChanging" KeyDown="OnFindKeyDown" />
+            <TextBlock x:Name="FindCount" Grid.Column="1" VerticalAlignment="Center" />
+            <Button x:Name="FindPrev" Grid.Column="2" Content="Prev" IsEnabled="False"
+                    ToolTip.Tip="Previous match (Shift+Enter)" Click="OnFindPrev" />
+            <Button x:Name="FindNext" Grid.Column="3" Content="Next" IsEnabled="False"
+                    ToolTip.Tip="Next match (Enter)" Click="OnFindNext" />
+        </Grid>
+
+        <TextBlock x:Name="Breadcrumb" Grid.Row="4" Margin="0,6,0,0" Opacity="0.7"
+                   TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                   Text="{Binding BreadcrumbText}" ToolTip.Tip="{Binding BreadcrumbTooltip}"
+                   IsVisible="{Binding IsOpen}" />
+
+        <!-- the decrypted name tree (read-only). Compiled bindings off here so the node template and
+             the root-expansion setter bind by reflection against VaultNode without an x:DataType. -->
+        <Border Grid.Row="5" Margin="0,8,0,0" BorderThickness="1" CornerRadius="4"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <TreeView x:Name="Tree" ItemsSource="{Binding Roots}" x:CompileBindings="False"
+                      SelectionMode="Multiple" SelectionChanged="OnTreeSelectionChanged"
+                      ContextRequested="OnTreeContextRequested">
+                <TreeView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Quick integrity check" Click="OnTestQuick"
+                                  IsEnabled="{Binding IsOpen}" />
+                        <MenuItem Header="Full integrity check" Click="OnTestFull"
+                                  IsEnabled="{Binding IsOpen}" />
+                        <Separator />
+                        <MenuItem Header="Export…" Click="OnExport"
+                                  IsEnabled="{Binding IsOpen}" />
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+                <TreeView.Styles>
+                    <Style Selector="TreeViewItem">
+                        <Setter Property="IsExpanded" Value="{Binding IsExpanded}" />
+                        <Setter Property="Padding" Value="4,3" />
+                    </Style>
+                </TreeView.Styles>
+                <TreeView.ItemTemplate>
+                    <TreeDataTemplate ItemsSource="{Binding Children}">
+                        <StackPanel Orientation="Horizontal" Spacing="6" ToolTip.Tip="{Binding PathHint}">
+                            <PathIcon Width="15" Height="15" VerticalAlignment="Center"
+                                      Data="{StaticResource FolderGlyph}"
+                                      IsVisible="{Binding IsDir}" />
+                            <PathIcon Width="15" Height="15" VerticalAlignment="Center" Opacity="0.75"
+                                      Data="{StaticResource FileGlyph}"
+                                      IsVisible="{Binding IsFile}" />
+                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding DamagedNote}" VerticalAlignment="Center"
+                                       IsVisible="{Binding IsDamaged}"
+                                       FontStyle="Italic" Opacity="0.75" Margin="4,0,0,0" />
+                        </StackPanel>
+                    </TreeDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+        </Border>
+
+        <!-- A temporary result takes the left pane while selection details stay live on the right. -->
+        <Border x:Name="StatusBar" Grid.Row="6" Margin="0,8,0,0" Padding="4,3"
+                IsVisible="{Binding ShowStatusBar}"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+            <Grid x:Name="StatusPanes" ColumnDefinitions="*,Auto,Auto">
+                <TextBlock x:Name="StatusLeft" Grid.Column="0" Opacity="0.85" FontSize="12"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Classes.notice-success="{Binding LeftStatus.IsSuccess}"
+                           Classes.notice-warning="{Binding LeftStatus.IsWarning}"
+                           Classes.notice-error="{Binding LeftStatus.IsError}"
+                           ToolTip.ServiceEnabled="{Binding HasTemporaryStatus}" ToolTip.Tip="{Binding LeftStatus.Text}"
+                           Text="{Binding LeftStatus.Text}" />
+                <Border Grid.Column="1" Width="1" Margin="10,1" VerticalAlignment="Stretch"
+                        Background="{DynamicResource SystemControlForegroundBaseMediumLowBrush}" />
+                <TextBlock Grid.Column="2" Opacity="0.7" FontSize="12"
+                           VerticalAlignment="Center" HorizontalAlignment="Right"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DetailTooltip}"
+                           Text="{Binding DetailText}" />
+            </Grid>
+        </Border>
+
+    </Grid>
+
+</Window>

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- Permit the headless tests to register a test-only folder picker. -->
+    <AvaloniaAccessUnstablePrivateApis>true</AvaloniaAccessUnstablePrivateApis>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\MangoSeal.Gui\MangoSeal.Gui.csproj" />
+    <ProjectReference Include="..\..\MangoSeal.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="FixtureCli" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.2.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
+  </ItemGroup>
+
+  <Target Name="CopyFixtureCli" AfterTargets="Build">
+    <ItemGroup>
+      <FixtureCliFiles Include="@(FixtureCli)" />
+      <FixtureCliFiles Include="@(FixtureCli->'%(RootDir)%(Directory)%(Filename).runtimeconfig.json')" />
+      <FixtureCliFiles Include="@(FixtureCli->'%(RootDir)%(Directory)%(Filename).deps.json')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(FixtureCliFiles)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

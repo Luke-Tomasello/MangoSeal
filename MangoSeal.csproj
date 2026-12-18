@@ -20,6 +20,11 @@
   <ItemGroup>
     <!-- The engine is a separate assembly; do not compile its sources into the exe. -->
     <Compile Remove="MangoSeal.Core\**\*.cs" />
+    <!-- The desktop GUI is a separate assembly; keep its sources out of the standalone CLI build. -->
+    <Compile Remove="MangoSeal.Gui\**\*.cs" />
+    <!-- Test projects live under the repo root but build on their own; keep their sources (and any
+         generated obj files) out of the standalone CLI build. -->
+    <Compile Remove="Tests\**\*.cs" />
   </ItemGroup>
 
   <ItemGroup>
