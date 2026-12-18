@@ -1,8 +1,9 @@
 # MangoSeal vs Cryptomator
 
 MangoSeal and [Cryptomator](https://cryptomator.org/) share the same core idea —
-encrypt each file individually while preserving the directory tree — but they solve
-different problems. Both leave an encrypted folder you can drop into Google Drive,
+encrypt each file individually and replace every file and folder name with an opaque
+token, while keeping the shape of the directory tree — but they solve different
+problems. Both leave an encrypted folder you can drop into Google Drive,
 Dropbox, or `rsync` and have it sync incrementally, file by file, instead of as one
 giant archive. Where they differ is *how you work with the data*.
 
@@ -17,11 +18,13 @@ while it encrypts and decrypts on the fly. MangoSeal is an at-rest engine: files
 sealed on disk until you deliberately **extract** a copy or **unseal** the folder in
 place. There is no background service or filesystem driver.
 
-**Metadata-only search.** MangoSeal keeps its name map in protected metadata
-(`mango.db` / `.mango.map`), so `mangoseal peek --find` and the desktop browser decrypt
-only the catalog in memory and search across thousands of names without touching file
-contents. Cryptomator obfuscates each name on disk, so searching generally means
-browsing the mounted drive.
+**Metadata-only search.** Both tools replace every file and folder name on disk with an
+opaque token — neither leaves readable names. The difference is how they map a name back:
+MangoSeal keeps its name map in protected metadata (`mango.db` / `.mango.map`), so
+`mangoseal peek --find` and the desktop browser decrypt only that catalog in memory and
+search across thousands of names without touching file contents. Cryptomator encrypts
+each name individually with no central catalog, so searching generally means browsing
+the mounted drive.
 
 **Integrity auditing as a command.** With `mangoseal test` — and verification on by
 default after every seal — you can audit a whole cold-storage archive for silent
