@@ -37,8 +37,9 @@ MangoSeal encrypts the folder **in place**: every file's contents are encrypted 
 file and folder name is replaced by an opaque token. When it finishes, the folder has the
 same shape but none of its names or contents are readable, and a small `mango.db` sits at
 the root. V2 vaults store a protected master key there, along with the password
-derivation parameters. New seals use v2. To seal for use with an older MangoSeal
-release, add `--format 1`.
+derivation parameters. New seals use v2, and current builds open both v1 and v2
+automatically — no flag is needed to read an older vault. Add `--format 1` only
+to seal a vault that an older MangoSeal release (one that predates v2) must open.
 
 By default MangoSeal prompts for the password without echoing. You can also pass it with
 `--password <value>` or pipe it on stdin (`echo pw | mangoseal unseal <dir>`). The password is

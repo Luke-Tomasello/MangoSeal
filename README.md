@@ -20,8 +20,10 @@ removes them from the browser as they finish. **Vault → Change Password…** o
 a fast password change or a full vault key rotation.
 
 The `mangoseal` command line also supports seal and unseal operations. New
-seals use v2 by default. Use `seal --format 1` when the vault needs to open with
-an older release. Current builds can open both formats.
+seals use v2 by default, and current builds open both v1 and v2 vaults
+automatically — you never need a flag to read an older vault. Use
+`seal --format 1` only when a vault must be opened by an **older** MangoSeal
+release that predates v2.
 
 ## Why MangoSeal
 
