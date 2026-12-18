@@ -12,7 +12,6 @@ If an old password and a copy of its key record may have been exposed, rotate
 the vault key. A saved copy of the key record and its matching password can unlock
 the same vault key even after a fast password change. A complete older backup can
 still be opened with the credentials from that backup.
-[Example of the same key-wrapping behavior](https://docs.cryptomator.org/desktop/password-and-recovery-key/).
 
 ## Desktop app
 
