@@ -2,16 +2,16 @@
 
 ## Downloads
 
-Choose the **Desktop** app or **Command Line** tool on the
-[**Releases**](https://github.com/Luke-Tomasello/MangoSeal/releases/latest) page.
-Both packages include the .NET runtime.
+Pick your platform below — each link downloads the current release. Browse
+[all releases and notes](https://github.com/Luke-Tomasello/MangoSeal/releases) for
+version history. Both packages include the .NET runtime.
 
 | Platform | Desktop app | Command line |
 | --- | --- | --- |
-| Windows x64 | `MangoSeal-Desktop-win-x64.zip` | `MangoSeal-win-x64.zip` |
-| Linux x64 | `MangoSeal-Desktop-linux-x64.zip` *(beta)* | `MangoSeal-linux-x64.zip` |
-| macOS, Intel | `MangoSeal-Desktop-osx-x64.zip` *(beta)* | `MangoSeal-osx-x64.zip` |
-| macOS, Apple silicon | `MangoSeal-Desktop-osx-arm64.zip` *(beta)* | `MangoSeal-osx-arm64.zip` |
+| Windows x64 | [Desktop](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-Desktop-win-x64.zip) | [Command line](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-win-x64.zip) |
+| Linux x64 | [Desktop](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-Desktop-linux-x64.zip) *(beta)* | [Command line](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-linux-x64.zip) |
+| macOS, Intel | [Desktop](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-Desktop-osx-x64.zip) *(beta)* | [Command line](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-osx-x64.zip) |
+| macOS, Apple silicon | [Desktop](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-Desktop-osx-arm64.zip) *(beta)* | [Command line](https://github.com/Luke-Tomasello/MangoSeal/releases/latest/download/MangoSeal-osx-arm64.zip) |
 
 The Linux and macOS **desktop** apps are marked *beta*: same codebase as the
 Windows desktop app and verified to build on each — we just haven't run them on
