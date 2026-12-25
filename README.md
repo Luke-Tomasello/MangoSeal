@@ -13,6 +13,10 @@ tools still work file-by-file and incrementally; only the files that changed mov
 Coming from Cryptomator, or deciding between them? See
 [MangoSeal vs Cryptomator](https://github.com/Luke-Tomasello/MangoSeal/wiki/MangoSeal-vs-Cryptomator).
 
+## Videos
+
+- [Creating Your First Vault](https://youtu.be/FdXgECten6Q)
+
 ## Two ways to use it
 
 ### Desktop app

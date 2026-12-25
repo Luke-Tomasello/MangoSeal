@@ -20,6 +20,10 @@ token. `unseal` restores it bit-for-bit. 100% offline — no cloud, no account, 
 - **[File Formats](File-Formats)** — the `mango.db`, `.mango.map`, and per-file (`MS01`) formats
 - **[FAQ](FAQ)**
 
+## Videos
+
+- [Creating Your First Vault](https://youtu.be/FdXgECten6Q)
+
 ## At a glance
 
 - **AES-256-GCM** streaming encryption — secret *and* tamper-evident, constant memory, no size cap
