@@ -95,4 +95,12 @@
     </PropertyGroup>
     <Message Importance="high" Text="$(MSBuildProjectName): version $(InformationalVersion)" />
   </Target>
+
+  <!-- Optional local overrides: machine-specific, uncommitted. If a developer drops a
+       Directory.Build.local.targets beside this file it is imported here; absent (the usual
+       case, and always on the GitHub mirror) nothing happens. Kept out of SVN via svn:ignore,
+       so machine paths never enter the repo. Used locally to refresh an installed copy after a
+       build (the live desktop-icon test install); see the sample in that file. -->
+  <Import Project="$(MSBuildThisFileDirectory)Directory.Build.local.targets"
+          Condition="Exists('$(MSBuildThisFileDirectory)Directory.Build.local.targets')" />
 </Project>
